@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wispy Smoke Parameter Isolation</title>
+    <style>
+        :root {
+            --bg-color: #0d0a08;
+            --surface-primary: #1a1008;
+            --surface-secondary: #1f0f06;
+            --border-color: #3d1a08;
+            --accent-primary: #f4621a;
+            --accent-glow: #ffaa33;
+            --accent-heat: #8b1a0a;
+            --text-primary: #f5ede6;
+            --text-secondary: #a08070;
+            --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+            --font-heading: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            margin: 0;
+            padding: 40px;
+            background-image: radial-gradient(circle at 50% 0%, rgba(244, 98, 26, 0.05) 0%, transparent 50%);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+        }
+
+        .btn-back {
+            background: transparent;
+            color: var(--accent-glow);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            font-family: var(--font-heading);
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .btn-back:hover {
+            border-color: var(--accent-primary);
+            background: rgba(244, 98, 26, 0.1);
+        }
+
+        h1 {
+            font-family: var(--font-heading);
+            margin: 0;
+            color: var(--accent-primary);
+            text-shadow: 0 0 10px rgba(244, 98, 26, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .warning-card {
+            background: rgba(139, 26, 10, 0.15);
+            border: 1px solid var(--accent-heat);
+            color: #ffcccc;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+            font-family: var(--font-heading);
+            font-size: 0.9rem;
+            text-align: center;
+            box-shadow: inset 0 0 10px rgba(139, 26, 10, 0.2);
+        }
+
+        .param-section {
+            background: var(--surface-primary);
+            border: 1px solid var(--border-color);
+            margin-bottom: 40px;
+            padding: 30px;
+            border-radius: 4px;
+        }
+
+        .param-title {
+            font-family: var(--font-heading);
+            color: var(--accent-glow);
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            border-bottom: 1px dashed var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+        }
+
+        .col-card {
+            background: var(--surface-secondary);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .col-header {
+            font-family: var(--font-heading);
+            text-align: center;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid rgba(244, 98, 26, 0.3);
+            padding-bottom: 5px;
+        }
+
+        .media-slot {
+            width: 100%;
+            height: 250px;
+            border: 1px dashed var(--border-color);
+            background: rgba(0, 0, 0, 0.3);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .media-slot img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .media-slot input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .media-placeholder {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+
+        .form-input {
+            width: 100%;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 10px;
+            box-sizing: border-box;
+            font-family: var(--font-body);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        .form-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: -10px;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <a href="index.html" class="btn-back">← Back to Dashboard</a>
+        <h1>Wispy Smoke Parameter Isolation</h1>
+    </div>
+
+    <div id="wrapper"></div>
+
+    <script>
+        const PAGE_ID = 'wispy_smoke_isolation_v1';
+        const PARAMS = ['Buoyancy', 'Dissipation', 'Cooling Rate', 'Turbulence', 'Temperature'];
+        const COLS = ['Low', 'Default', 'High'];
+
+        function initData() {
+            let data = localStorage.getItem(PAGE_ID);
+            if (!data) {
+                const schema = {};
+                PARAMS.forEach(p => {
+                    schema[p] = {};
+                    COLS.forEach(c => {
+                        schema[p][c] = { media: '', value: '', observation: '' };
+                    });
+                });
+                localStorage.setItem(PAGE_ID, JSON.stringify(schema));
+                return schema;
+            }
+            return JSON.parse(data);
+        }
+
+        function saveData(data) {
+            localStorage.setItem(PAGE_ID, JSON.stringify(data));
+        }
+
+        const appData = initData();
+        const wrapper = document.getElementById('wrapper');
+
+        PARAMS.forEach(p => {
+            const section = document.createElement('div');
+            section.className = 'param-section';
+
+            const title = document.createElement('h2');
+            title.className = 'param-title';
+            title.textContent = p;
+
+            const grid = document.createElement('div');
+            grid.className = 'grid-3';
+
+            COLS.forEach(c => {
+                const colData = appData[p][c];
+                const card = document.createElement('div');
+                card.className = 'col-card';
+
+                card.innerHTML = `
+                    <div class="col-header">${c}</div>
+                    
+                    <div class="media-slot">
+                        ${colData.media ? '<img src="' + colData.media + '">' : '<div class="media-placeholder">+ Upload GIF/Image</div>'}
+                        <input type="file" accept="image/*, video/mp4, image/gif">
+                    </div>
+
+                    <label class="form-label">Parameter Value</label>
+                    <input type="text" class="form-input val-input" placeholder="e.g. 0.1..." value="${colData.value}">
+
+                    <label class="form-label">Observations</label>
+                    <textarea class="form-input obs-input" rows="4" placeholder="What happens visually?">${colData.observation}</textarea>
+                `;
+
+                // Events
+                card.querySelector('input[type="file"]').addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    if (file.size > 2500000) return alert('Keep it under 2.5MB to save localStorage space!');
+                    const reader = new FileReader();
+                    reader.onload = (re) => {
+                        appData[p][c].media = re.target.result;
+                        saveData(appData);
+                        location.reload(); // simple re-render
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                card.querySelector('.val-input').addEventListener('blur', (e) => {
+                    appData[p][c].value = e.target.value;
+                    saveData(appData);
+                });
+
+                card.querySelector('.obs-input').addEventListener('blur', (e) => {
+                    appData[p][c].observation = e.target.value;
+                    saveData(appData);
+                });
+
+                grid.appendChild(card);
+            });
+
+            section.appendChild(title);
+            section.appendChild(grid);
+            wrapper.appendChild(section);
+        });
+
+    </script>
+</body>
+
+</html>
